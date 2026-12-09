@@ -1,1 +1,655 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANIME WORLD — Central de Controle</title>
 
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #080d18;
+  --card: #111b2c;
+  --border: #263750;
+  --blue: #2388ff;
+  --text: #edf4ff;
+  --muted: #91a4bd;
+  --green: #28d17c;
+  --red: #ff5d68;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 18px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 900px;
+  margin: auto;
+}
+
+header {
+  text-align: center;
+  padding: 22px 10px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 25px;
+  letter-spacing: 1px;
+}
+
+header p {
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 18px;
+  margin-bottom: 15px;
+}
+
+h2 {
+  font-size: 17px;
+  margin: 0 0 15px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #080f1d;
+  color: white;
+  font-size: 17px;
+  margin-bottom: 12px;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 13px 15px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  color: white;
+  background: var(--blue);
+  min-height: 44px;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.full { width: 100%; }
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.green { background: #168d59; }
+.red { background: #bd3545; }
+.orange { background: #b87920; }
+.gray { background: #35465e; }
+
+.hidden { display: none !important; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 7px;
+}
+
+.value {
+  font-size: 17px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 20px;
+  background: #203650;
+  font-size: 13px;
+}
+
+.progress {
+  width: 100%;
+  height: 12px;
+  border-radius: 10px;
+  background: #263750;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+.progress div {
+  height: 100%;
+  width: 0%;
+  background: var(--blue);
+  transition: width .3s;
+}
+
+.event {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.event:last-child { border-bottom: 0; }
+
+.error {
+  color: #ff9299;
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+.good {
+  color: var(--green);
+  font-size: 13px;
+  margin-top: 10px;
+}
+
+#updated {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+  margin-top: 12px;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 20px;
+}
+
+@media (max-width: 500px) {
+  body { padding: 10px; }
+  .grid { grid-template-columns: 1fr 1fr; }
+  .value { font-size: 15px; }
+  button { flex: 1; }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <h1>⚔️ ANIME WORLD</h1>
+  <p>Central de Controle do Agente</p>
+</header>
+
+<section class="card" id="loginCard">
+  <h2>🔐 Acesso ao painel</h2>
+  <input id="pin" type="password" placeholder="Digite seu código de acesso">
+  <button class="full" id="loginBtn" onclick="entrar()">ENTRAR</button>
+  <div id="loginMessage" class="error"></div>
+</section>
+
+<main id="painel" class="hidden">
+
+  <section class="card">
+    <h2>📡 Estado da conexão</h2>
+    <span class="status" id="connection">Conectando...</span>
+    <div id="statusText" class="value" style="margin-top:14px">
+      Aguardando informações...
+    </div>
+    <div id="updated">Ainda não atualizado</div>
+  </section>
+
+  <section class="card">
+    <h2>📊 Progresso do projeto</h2>
+
+    <div class="grid">
+      <div>
+        <div class="label">Concluídas</div>
+        <div class="value" id="completed">--</div>
+      </div>
+
+      <div>
+        <div class="label">Pendentes</div>
+        <div class="value" id="pending">--</div>
+      </div>
+
+      <div>
+        <div class="label">Progresso</div>
+        <div class="value" id="percentage">--%</div>
+      </div>
+
+      <div>
+        <div class="label">Tentativa</div>
+        <div class="value" id="attempt">--</div>
+      </div>
+    </div>
+
+    <div class="progress">
+      <div id="progressBar"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🛠️ Atividade atual</h2>
+
+    <div class="label">Tarefa</div>
+    <div class="value" id="task">--</div>
+
+    <div class="label" style="margin-top:16px">Etapa</div>
+    <div class="value" id="stage">--</div>
+
+    <div class="label" style="margin-top:16px">Arquivo atual</div>
+    <div class="value" id="file">--</div>
+  </section>
+
+  <section class="card">
+    <h2>🎮 Controle do agente</h2>
+
+    <div class="buttons">
+      <button class="green" onclick="comando('CONTINUAR')">
+        ▶ CONTINUAR
+      </button>
+
+      <button class="red" onclick="comando('PAUSAR')">
+        ⏸ PAUSAR
+      </button>
+
+      <button class="orange" onclick="comando('CORRIGIR_ERROS')">
+        🔧 CORRIGIR ERROS
+      </button>
+    </div>
+
+    <div id="commandMessage"></div>
+  </section>
+
+  <section class="card">
+    <h2>🔔 Notificações e som</h2>
+
+    <button class="full" id="notifyBtn" onclick="ativarNotificacoes()">
+      ATIVAR NOTIFICAÇÕES E SOM
+    </button>
+
+    <div id="notifyMessage" class="error">
+      Notificações ainda não ativadas.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>⚠️ Erros registrados</h2>
+    <div id="errors">Nenhum erro informado.</div>
+  </section>
+
+  <section class="card">
+    <h2>📜 Histórico de atividades</h2>
+    <div id="history">Aguardando informações...</div>
+  </section>
+
+  <section class="card">
+    <button class="gray full" onclick="sair()">SAIR DO PAINEL</button>
+  </section>
+
+</main>
+
+<footer>
+  ANIME WORLD MONITOR • Painel de acompanhamento
+</footer>
+
+</div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbwmUpzDZc5-0evmxDaWJfmSqi-mNi4m9heW29al6hReJk0RUikRlJ6-nC0W1jtUh7hMDA/exec";
+
+let sessao = null;
+let intervalo = null;
+let audioContext = null;
+let notificacoesAtivas = false;
+let ultimoEstado = null;
+let ultimaTarefa = null;
+let ultimaEtapa = null;
+let ultimoErro = null;
+let requisicaoEmAndamento = false;
+
+function api(acao, parametros = {}) {
+  return new Promise((resolve, reject) => {
+    const callback = "awCallback_" +
+      Date.now() + "_" +
+      Math.floor(Math.random() * 1000000);
+
+    const script = document.createElement("script");
+    const dados = new URLSearchParams({
+      api: "1",
+      action: acao,
+      callback: callback,
+      _: Date.now(),
+      ...parametros
+    });
+
+    let finalizado = false;
+
+    const limpar = () => {
+      clearTimeout(temporizador);
+      script.remove();
+      delete window[callback];
+    };
+
+    const temporizador = setTimeout(() => {
+      if (finalizado) return;
+      finalizado = true;
+      limpar();
+      reject(new Error("Tempo limite de conexão. Tente novamente."));
+    }, 15000);
+
+    window[callback] = (resultado) => {
+      if (finalizado) return;
+      finalizado = true;
+      limpar();
+
+      if (resultado && resultado.erro) {
+        reject(new Error(resultado.erro));
+      } else {
+        resolve(resultado);
+      }
+    };
+
+    script.onerror = () => {
+      if (finalizado) return;
+      finalizado = true;
+      limpar();
+      reject(new Error("Falha ao conectar ao servidor."));
+    };
+
+    script.src = API + "?" + dados.toString();
+    document.body.appendChild(script);
+  });
+}
+
+async function entrar() {
+  const pin = document.getElementById("pin").value.trim();
+  const mensagem = document.getElementById("loginMessage");
+  const botao = document.getElementById("loginBtn");
+
+  if (!pin) {
+    mensagem.textContent = "Digite seu código de acesso.";
+    return;
+  }
+
+  botao.disabled = true;
+  mensagem.textContent = "Verificando acesso...";
+
+  try {
+    const resultado = await api("login", { pin });
+
+    sessao = resultado.session;
+
+    document.getElementById("loginCard").classList.add("hidden");
+    document.getElementById("painel").classList.remove("hidden");
+
+    mensagem.textContent = "";
+
+    atualizar();
+    intervalo = setInterval(atualizar, 5000);
+
+  } catch (erro) {
+    mensagem.textContent = erro.message;
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+async function atualizar() {
+  if (!sessao || requisicaoEmAndamento) return;
+
+  requisicaoEmAndamento = true;
+
+  try {
+    const dados = await api("status", { session: sessao });
+
+    document.getElementById("connection").textContent = "🟢 Conectado";
+    document.getElementById("statusText").textContent =
+      dados.status || "Estado não informado";
+
+    const concluidas = Number(dados.concluidas || 0);
+    const pendentes = Number(dados.pendentes || 0);
+    const progresso = Math.max(0, Math.min(100, Number(dados.progresso || 0)));
+
+    document.getElementById("completed").textContent = concluidas;
+    document.getElementById("pending").textContent = pendentes;
+    document.getElementById("percentage").textContent = progresso + "%";
+    document.getElementById("attempt").textContent =
+      dados.tentativa ?? "--";
+
+    document.getElementById("progressBar").style.width =
+      progresso + "%";
+
+    document.getElementById("task").textContent =
+      dados.tarefa_atual || "--";
+
+    document.getElementById("stage").textContent =
+      dados.etapa || "--";
+
+    document.getElementById("file").textContent =
+      dados.arquivo_atual || "Não identificado";
+
+    document.getElementById("updated").textContent =
+      "Atualizado: " + new Date().toLocaleString("pt-BR");
+
+    verificarMudancas(dados);
+
+    mostrarErros(dados.erros);
+    mostrarHistorico(dados.historico);
+
+  } catch (erro) {
+    document.getElementById("connection").textContent = "🔴 Desconectado";
+    document.getElementById("statusText").textContent = erro.message;
+
+    if (erro.message.includes("Sessão expirada")) {
+      sair();
+    }
+  } finally {
+    requisicaoEmAndamento = false;
+  }
+}
+
+function mostrarErros(erros) {
+  const area = document.getElementById("errors");
+
+  if (!erros || !erros.length) {
+    area.textContent = "Nenhum erro informado.";
+    return;
+  }
+
+  area.innerHTML = "";
+
+  erros.forEach(erro => {
+    const div = document.createElement("div");
+    div.className = "event";
+    div.textContent = typeof erro === "string"
+      ? "• " + erro
+      : "• " + JSON.stringify(erro);
+
+    area.appendChild(div);
+  });
+}
+
+function mostrarHistorico(historico) {
+  const area = document.getElementById("history");
+
+  if (!historico || !historico.length) {
+    area.textContent = "Nenhuma atividade registrada.";
+    return;
+  }
+
+  area.innerHTML = "";
+
+  historico.slice().reverse().forEach(evento => {
+    const div = document.createElement("div");
+    div.className = "event";
+    div.textContent = evento;
+    area.appendChild(div);
+  });
+}
+
+function verificarMudancas(dados) {
+  const estado = dados.status || "";
+  const tarefa = dados.tarefa_atual || "";
+  const etapa = dados.etapa || "";
+  const erros = JSON.stringify(dados.erros || []);
+
+  if (ultimoEstado !== null && estado !== ultimoEstado) {
+    avisar("Estado alterado", estado);
+  }
+
+  if (ultimaTarefa !== null && tarefa !== ultimaTarefa && tarefa) {
+    avisar("Nova tarefa", tarefa);
+  }
+
+  if (ultimaEtapa !== null && etapa !== ultimaEtapa && etapa) {
+    avisar("Etapa atualizada", etapa);
+  }
+
+  if (ultimoErro !== null && erros !== ultimoErro) {
+    avisar("Atualização de erros", "Confira os erros registrados no painel.");
+  }
+
+  ultimoEstado = estado;
+  ultimaTarefa = tarefa;
+  ultimaEtapa = etapa;
+  ultimoErro = erros;
+}
+
+async function comando(nome) {
+  const area = document.getElementById("commandMessage");
+  area.className = "";
+  area.textContent = "Enviando comando...";
+
+  try {
+    const resultado = await api("command", {
+      session: sessao,
+      command: nome
+    });
+
+    area.className = "good";
+    area.textContent = resultado.mensagem || "Comando enviado.";
+
+  } catch (erro) {
+    area.className = "error";
+    area.textContent = erro.message;
+  }
+}
+
+async function ativarNotificacoes() {
+  const area = document.getElementById("notifyMessage");
+
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (AudioContextClass) {
+      audioContext = new AudioContextClass();
+
+      if (audioContext.state === "suspended") {
+        await audioContext.resume();
+      }
+    }
+
+    if (!("Notification" in window)) {
+      area.textContent =
+        "Este navegador não oferece suporte a notificações.";
+      return;
+    }
+
+    const permissao = await Notification.requestPermission();
+
+    if (permissao === "granted") {
+      notificacoesAtivas = true;
+      area.className = "good";
+      area.textContent = "Notificações e som ativados!";
+      tocarSom();
+    } else {
+      area.className = "error";
+      area.textContent =
+        "Permissão negada. Verifique as permissões de notificações do navegador.";
+    }
+
+  } catch (erro) {
+    area.textContent = "Não foi possível ativar: " + erro.message;
+  }
+}
+
+function tocarSom() {
+  if (!audioContext) return;
+
+  try {
+    const oscilador = audioContext.createOscillator();
+    const volume = audioContext.createGain();
+
+    oscilador.connect(volume);
+    volume.connect(audioContext.destination);
+
+    oscilador.frequency.value = 880;
+    volume.gain.value = 0.08;
+
+    oscilador.start();
+
+    volume.gain.exponentialRampToValueAtTime(
+      0.001,
+      audioContext.currentTime + 0.35
+    );
+
+    oscilador.stop(audioContext.currentTime + 0.35);
+
+  } catch (erro) {
+    console.log("Falha ao tocar som:", erro);
+  }
+}
+
+function avisar(titulo, mensagem) {
+  if (!notificacoesAtivas) return;
+
+  tocarSom();
+
+  if (Notification.permission === "granted") {
+    new Notification("ANIME WORLD — " + titulo, {
+      body: mensagem
+    });
+  }
+}
+
+function sair() {
+  if (intervalo) clearInterval(intervalo);
+
+  intervalo = null;
+  sessao = null;
+  requisicaoEmAndamento = false;
+
+  document.getElementById("painel").classList.add("hidden");
+  document.getElementById("loginCard").classList.remove("hidden");
+  document.getElementById("pin").value = "";
+  document.getElementById("loginMessage").textContent =
+    "Sessão encerrada. Entre novamente.";
+  document.getElementById("connection").textContent =
+    "Desconectado";
+}
+</script>
+
+</body>
+</html>
