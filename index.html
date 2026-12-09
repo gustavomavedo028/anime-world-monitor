@@ -560,6 +560,19 @@ async function ativarNotificacoes() {
   const area = document.getElementById("notifyMessage");
 
   try {
+    if (!("Notification" in window)) {
+      area.textContent = "Este navegador não oferece suporte a notificações.";
+      return;
+    }
+
+    const permissao = await Notification.requestPermission();
+
+    if (permissao !== "granted") {
+      area.className = "error";
+      area.textContent = "Permissão negada. Ative as notificações nas configurações do navegador.";
+      return;
+    }
+
     const AudioContextClass =
       window.AudioContext || window.webkitAudioContext;
 
@@ -571,26 +584,25 @@ async function ativarNotificacoes() {
       }
     }
 
-    if (!("Notification" in window)) {
-      area.textContent =
-        "Este navegador não oferece suporte a notificações.";
-      return;
+    if ("serviceWorker" in navigator) {
+      await navigator.serviceWorker.register("./sw.js");
+      window.serviceWorkerRegistration = await navigator.serviceWorker.ready;
     }
 
-    const permissao = await Notification.requestPermission();
+    notificacoesAtivas = true;
+    area.className = "good";
+    area.textContent = "Notificações e som ativados!";
+    tocarSom();
 
-    if (permissao === "granted") {
-      notificacoesAtivas = true;
-      area.className = "good";
-      area.textContent = "Notificações e som ativados!";
-      tocarSom();
-    } else {
-      area.className = "error";
-      area.textContent =
-        "Permissão negada. Verifique as permissões de notificações do navegador.";
+    if (window.serviceWorkerRegistration) {
+      await window.serviceWorkerRegistration.showNotification(
+        "ANIME WORLD",
+        { body: "Notificações ativadas com sucesso!" }
+      );
     }
 
   } catch (erro) {
+    area.className = "error";
     area.textContent = "Não foi possível ativar: " + erro.message;
   }
 }
@@ -622,15 +634,24 @@ function tocarSom() {
   }
 }
 
-function avisar(titulo, mensagem) {
+async function avisar(titulo, mensagem) {
   if (!notificacoesAtivas) return;
 
   tocarSom();
 
-  if (Notification.permission === "granted") {
-    new Notification("ANIME WORLD — " + titulo, {
-      body: mensagem
-    });
+  try {
+    if (window.serviceWorkerRegistration) {
+      await window.serviceWorkerRegistration.showNotification(
+        "ANIME WORLD — " + titulo,
+        { body: mensagem }
+      );
+    } else if (Notification.permission === "granted") {
+      new Notification("ANIME WORLD — " + titulo, {
+        body: mensagem
+      });
+    }
+  } catch (erro) {
+    console.log("Falha na notificação:", erro);
   }
 }
 
